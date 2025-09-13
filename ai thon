@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus AI Assistant</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: gradientShift 15s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); }
+            33% { background: linear-gradient(135deg, #f093fb 0%, #f5576c 50%, #4facfe 100%); }
+            66% { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 50%, #667eea 100%); }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.1);
+            width: 95%;
+            max-width: 1200px;
+            height: 90vh;
+            display: flex;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .sidebar {
+            width: 300px;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow-y: auto;
+        }
+
+        .sidebar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1" fill="white" opacity="0.1"/><circle cx="80" cy="40" r="0.5" fill="white" opacity="0.1"/><circle cx="40" cy="80" r="1.5" fill="white" opacity="0.05"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+            pointer-events: none;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            margin-bottom: 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .logo i {
+            font-size: 32px;
+            margin-right: 12px;
+            background: linear-gradient(45deg, #fff, #f0f8ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo h1 {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(45deg, #fff, #f0f8ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-section {
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .nav-title {
+            font-size: 14px;
+            font-weight: 600;
+            opacity: 0.8;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-item i {
+            font-size: 16px;
+            margin-right: 12px;
+            width: 20px;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: white;
+            padding: 25px 30px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .search-bar {
+            display: flex;
+            align-items: center;
+            background: #f8fafc;
+            border-radius: 50px;
+            padding: 12px 20px;
+            flex: 1;
+            max-width: 500px;
+            margin: 0 20px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .search-bar:focus-within {
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-bar input {
+            border: none;
+            outline: none;
+            background: transparent;
+            flex: 1;
+            font-size: 16px;
+            margin-left: 10px;
+        }
+
+        .search-bar i {
+            color: #9ca3af;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            margin-left: 15px;
+        }
+
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .chat-container {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 60px 20px;
+            opacity: 0;
+            animation: fadeInUp 0.8s ease forwards;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .welcome-message h2 {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+        }
+
+        .welcome-message p {
+            font-size: 18px;
+            color: #64748b;
+            margin-bottom: 30px;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 40px;
+        }
+
+        .action-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 4px 25px rgba(0, 0, 0, 0.08);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid #f1f5f9;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .action-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .action-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .action-card i {
+            font-size: 24px;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .action-card h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 8px;
+        }
+
+        .action-card p {
+            font-size: 14px;
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: flex-start;
+            animation: messageSlide 0.3s ease;
+        }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            margin: 0 15px;
+        }
+
+        .message.user .message-avatar {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .message.bot .message-avatar {
+            background: linear-gradient(45deg, #10b981, #06b6d4);
+            color: white;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 16px 20px;
+            border-radius: 20px;
+            font-size: 15px;
+            line-height: 1.6;
+            position: relative;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-bottom-right-radius: 6px;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            border: 1px solid #e5e7eb;
+            color: #374151;
+            border-bottom-left-radius: 6px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .chat-input {
+            background: white;
+            border-top: 1px solid #e5e7eb;
+            padding: 25px 30px;
+        }
+
+        .input-container {
+            display: flex;
+            align-items: center;
+            background: #f8fafc;
+            border-radius: 25px;
+            padding: 15px 20px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .input-container:focus-within {
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-container input {
+            border: none;
+            outline: none;
+            background: transparent;
+            flex: 1;
+            font-size: 16px;
+            margin: 0 15px;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .info-panel {
+            display: none;
+            padding: 30px;
+            background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        .info-panel.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+        }
+
+        .info-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 4px 25px rgba(0, 0, 0, 0.08);
+            border: 1px solid #f1f5f9;
+            transition: all 0.3s ease;
+        }
+
+        .info-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 35px rgba(0, 0, 0, 0.12);
+        }
+
+        .info-card h3 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .info-card h3 i {
+            margin-right: 10px;
+            color: #667eea;
+        }
+
+        .schedule-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .schedule-item:last-child {
+            border-bottom: none;
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            margin: 20px 0;
+        }
+
+        .typing-dots {
+            display: flex;
+            align-items: center;
+            margin-left: 55px;
+        }
+
+        .typing-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            margin: 0 2px;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                width: 100%;
+                height: 100vh;
+                border-radius: 0;
+            }
+
+            .sidebar {
+                width: 250px;
+                transform: translateX(-100%);
+                position: fixed;
+                z-index: 1000;
+                transition: transform 0.3s ease;
+            }
+
+            .sidebar.mobile-open {
+                transform: translateX(0);
+            }
+
+            .quick-actions {
+                grid-template-columns: 1fr;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <div class="logo">
+                <i class="fas fa-graduation-cap"></i>
+                <h1>Campus AI</h1>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">Main</div>
+                <div class="nav-item active" data-section="chat">
+                    <i class="fas fa-comments"></i>
+                    <span>AI Assistant</span>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">Information</div>
+                <div class="nav-item" data-section="academic">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>Academic Schedule</span>
+                </div>
+                <div class="nav-item" data-section="facilities">
+                    <i class="fas fa-building"></i>
+                    <span>Facilities</span>
+                </div>
+                <div class="nav-item" data-section="events">
+                    <i class="fas fa-star"></i>
+                    <span>Campus Events</span>
+                </div>
+                <div class="nav-item" data-section="dining">
+                    <i class="fas fa-utensils"></i>
+                    <span>Dining Services</span>
+                </div>
+                <div class="nav-item" data-section="library">
+                    <i class="fas fa-book"></i>
+                    <span>Library Resources</span>
+                </div>
+                <div class="nav-item" data-section="admin">
+                    <i class="fas fa-cog"></i>
+                    <span>Administration</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" style="display: none;">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="search-bar">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search campus information...">
+                </div>
+                <div class="user-info">
+                    <span>Welcome, Student!</span>
+                    <div class="user-avatar">S</div>
+                </div>
+            </div>
+
+            <div class="content-area">
+                <div id="chat-section" class="chat-container">
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="welcome-message">
+                            <h2>Welcome to Campus AI Assistant!</h2>
+                            <p>I'm here to help you with all your campus-related questions and needs.</p>
+                            
+                            <div class="quick-actions">
+                                <div class="action-card" onclick="sendQuickMessage('What are today\'s dining hall hours?')">
+                                    <i class="fas fa-utensils"></i>
+                                    <h3>Dining Hours</h3>
+                                    <p>Check dining hall schedules and meal times</p>
+                                </div>
+                                <div class="action-card" onclick="sendQuickMessage('Show me upcoming campus events')">
+                                    <i class="fas fa-calendar"></i>
+                                    <h3>Campus Events</h3>
+                                    <p>Discover upcoming events and activities</p>
+                                </div>
+                                <div class="action-card" onclick="sendQuickMessage('How do I access library resources?')">
+                                    <i class="fas fa-book"></i>
+                                    <h3>Library Help</h3>
+                                    <p>Get assistance with library services and resources</p>
+                                </div>
+                                <div class="action-card" onclick="sendQuickMessage('Where can I find academic support?')">
+                                    <i class="fas fa-graduation-cap"></i>
+                                    <h3>Academic Support</h3>
+                                    <p>Find tutoring and academic assistance</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="typing-indicator" id="typingIndicator">
+                            <div class="typing-dots">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chat-input">
+                        <div class="input-container">
+                            <i class="fas fa-microphone"></i>
+                            <input type="text" id="messageInput" placeholder="Ask me anything about campus...">
+                            <button class="send-btn" id="sendBtn">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="academic-section" class="info-panel">
+                    <h2 style="font-size: 28px; margin-bottom: 30px; color: #1e293b;">Academic Schedule</h2>
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <h3><i class="fas fa-calendar-week"></i>Current Semester</h3>
+                            <div class="schedule-item">
+                                <span>Fall 2024 Semester</span>
+                                <span style="color: #10b981;">Active</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Classes Start</span>
+                                <span>August 26, 2024</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Mid-term Exams</span>
+                                <span>October 14-18, 2024</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Final Exams</span>
+                                <span>December 9-13, 2024</span>
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <h3><i class="fas fa-clock"></i>Class Periods</h3>
+                            <div class="schedule-item">
+                                <span>Period 1</span>
+                                <span>8:00 - 9:30 AM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Period 2</span>
+                                <span>9:45 - 11:15 AM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Period 3</span>
+                                <span>11:30 AM - 1:00 PM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Period 4</span>
+                                <span>2:00 - 3:30 PM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Period 5</span>
+                                <span>3:45 - 5:15 PM</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="facilities-section" class="info-panel">
+                    <h2 style="font-size: 28px; margin-bottom: 30px; color: #1e293b;">Campus Facilities</h2>
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <h3><i class="fas fa-dumbbell"></i>Recreation Center</h3>
+                            <div class="schedule-item">
+                                <span>Monday - Friday</span>
+                                <span>6:00 AM - 11:00 PM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Saturday - Sunday</span>
+                                <span>8:00 AM - 10:00 PM</span>
+                            </div>
+                            <p style="margin-top: 15px; color: #64748b;">Gym, pool, courts, and fitness classes available</p>
+                        </div>
+                        <div class="info-card">
+                            <h3><i class="fas fa-laptop"></i>Computer Labs</h3>
+                            <div class="schedule-item">
+                                <span>Lab Hours</span>
+                                <span>24/7 with ID card</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Tech Support</span>
+                                <span>Mon-Fri 8AM-6PM</span>
+                            </div>
+                            <p style="margin-top: 15px; color: #64748b;">High-performance workstations and printing services</p>
+                        </div>
+                        <div class="info-card">
+                            <h3><i class="fas fa-parking"></i>Parking</h3>
+                            <div class="schedule-item">
+                                <span>Student Parking</span>
+                                <span>$50/semester</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Visitor Parking</span>
+                                <span>$5/day</span>
+                            </div>
+                            <p style="margin-top: 15px; color: #64748b;">Multiple lots available across campus</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="events-section" class="info-panel">
+                    <h2 style="font-size: 28px; margin-bottom: 30px; color: #1e293b;">Campus Events</h2>
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <h3><i class="fas fa-music"></i>This Week</h3>
+                            <div class="schedule-item">
+                                <span>Jazz Concert</span>
+                                <span>Friday 7:00 PM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Career Fair</span>
+                                <span>Wednesday 10AM-4PM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Movie Night</span>
+                                <span>Saturday 8:00 PM</span>
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <h3><i class="fas fa-trophy"></i>Sports Events</h3>
+                            <div class="schedule-item">
+                                <span>Basketball vs State</span>
+                                <span>Tonight 7:00 PM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Soccer Tournament</span>
+                                <span>This Weekend</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="dining-section" class="info-panel">
+                    <h2 style="font-size: 28px; margin-bottom: 30px; color: #1e293b;">Dining Services</h2>
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <h3><i class="fas fa-utensils"></i>Main Dining Hall</h3>
+                            <div class="schedule-item">
+                                <span>Breakfast</span>
+                                <span>7:00 - 10:00 AM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Lunch</span>
+                                <span>11:00 AM - 3:00 PM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Dinner</span>
+                                <span>5:00 - 9:00 PM</span>
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <h3><i class="fas fa-coffee"></i>Campus Cafés</h3>
+                            <div class="schedule-item">
+                                <span>Java Junction</span>
+                                <span>6AM - 10PM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Quick Bites</span>
+                                <span>8AM - 8PM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Study Grind</span>
+                                <span>24/7</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="library-section" class="info-panel">
+                    <h2 style="font-size: 28px; margin-bottom: 30px; color: #1e293b;">Library Resources</h2>
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <h3><i class="fas fa-book"></i>Library Hours</h3>
+                            <div class="schedule-item">
+                                <span>Monday - Thursday</span>
+                                <span>7:00 AM - 2:00 AM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Friday</span>
+                                <span>7:00 AM - 10:00 PM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Saturday</span>
+                                <span>10:00 AM - 10:00 PM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Sunday</span>
+                                <span>10:00 AM - 2:00 AM</span>
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <h3><i class="fas fa-laptop"></i>Digital Resources</h3>
+                            <div class="schedule-item">
+                                <span>Online Databases</span>
+                                <span>24/7 Access</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>E-books</span>
+                                <span>50,000+ titles</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Research Help</span>
+                                <span>Available by appointment</span>
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <h3><i class="fas fa-users"></i>Study Spaces</h3>
+                            <div class="schedule-item">
+                                <span>Group Study Rooms</span>
+                                <span>Reserve online</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Silent Study Area</span>
+                                <span>Level 3</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>24-Hour Study Space</span>
+                                <span>Level 1</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="admin-section" class="info-panel">
+                    <h2 style="font-size: 28px; margin-bottom: 30px; color: #1e293b;">Administrative Services</h2>
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <h3><i class="fas fa-user-graduate"></i>Student Services</h3>
+                            <div class="schedule-item">
+                                <span>Office Hours</span>
+                                <span>Mon-Fri 8AM-5PM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Registration</span>
+                                <span>Online portal available</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Transcript Requests</span>
+                                <span>3-5 business days</span>
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <h3><i class="fas fa-dollar-sign"></i>Financial Aid</h3>
+                            <div class="schedule-item">
+                                <span>FAFSA Deadline</span>
+                                <span>March 15, 2025</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Scholarship Applications</span>
+                                <span>Due February 1</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Payment Plans</span>
+                                <span>Available online</span>
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <h3><i class="fas fa-heartbeat"></i>Health Services</h3>
+                            <div class="schedule-item">
+                                <span>Health Center Hours</span>
+                                <span>Mon-Fri 8AM-6PM</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Counseling Services</span>
+                                <span>By appointment</span>
+                            </div>
+                            <div class="schedule-item">
+                                <span>Emergency</span>
+                                <span>Call 911 or Campus Security</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+</body>
+</html>
